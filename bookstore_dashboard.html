@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bookstore Analytics Dashboard — June 2024</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0f1117;
+    --surface:   #171b26;
+    --card:      #1e2235;
+    --border:    #2a2f45;
+    --text:      #e8eaf0;
+    --muted:     #8a90a8;
+    --dim:       #4a5070;
+    --blue:      #4f8ef7;
+    --blue-dim:  #1a2d52;
+    --teal:      #2dd4bf;
+    --teal-dim:  #0d3330;
+    --amber:     #f59e0b;
+    --amber-dim: #2d1f05;
+    --red:       #f87171;
+    --red-dim:   #2d1010;
+    --green:     #4ade80;
+    --green-dim: #0d2d18;
+    --purple:    #a78bfa;
+    --accent1:   #4f8ef7;
+    --accent2:   #2dd4bf;
+    --accent3:   #a78bfa;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    min-height: 100vh;
+    padding: 2rem;
+  }
+
+  /* Top nav bar */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 2rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-left { display: flex; align-items: center; gap: 14px; }
+  .logo {
+    width: 36px; height: 36px;
+    background: linear-gradient(135deg, var(--blue), var(--teal));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .brand { font-size: 16px; font-weight: 600; color: var(--text); }
+  .brand span { color: var(--muted); font-weight: 400; }
+  .badge-period {
+    background: var(--blue-dim);
+    color: var(--blue);
+    border: 1px solid rgba(79,142,247,0.25);
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    font-family: 'DM Mono', monospace;
+  }
+  .topbar-right { display: flex; gap: 8px; }
+  .tag {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* KPI cards */
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 1.5rem;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .kpi:hover { border-color: var(--dim); }
+  .kpi::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 3px;
+    border-radius: 14px 14px 0 0;
+  }
+  .kpi:nth-child(1)::before { background: linear-gradient(90deg, var(--blue), var(--teal)); }
+  .kpi:nth-child(2)::before { background: linear-gradient(90deg, var(--teal), var(--green)); }
+  .kpi:nth-child(3)::before { background: linear-gradient(90deg, var(--purple), var(--blue)); }
+  .kpi:nth-child(4)::before { background: linear-gradient(90deg, var(--amber), var(--red)); }
+
+  .kpi-icon { font-size: 20px; margin-bottom: 10px; }
+  .kpi-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 500; margin-bottom: 6px; }
+  .kpi-value { font-size: 28px; font-weight: 600; color: var(--text); font-family: 'DM Mono', monospace; }
+  .kpi-sub { font-size: 11px; color: var(--dim); margin-top: 4px; }
+
+  /* Main grid */
+  .grid-main {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .grid-bottom {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px;
+  }
+
+  /* Cards */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.25rem 1.5rem;
+  }
+  .card-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    font-weight: 500;
+    margin-bottom: 1.25rem;
+  }
+
+  /* Bar chart rows */
+  .bar-row { margin-bottom: 12px; }
+  .bar-row:last-child { margin-bottom: 0; }
+  .bar-meta { display: flex; justify-content: space-between; margin-bottom: 5px; }
+  .bar-name { font-size: 12px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+  .bar-val { font-size: 12px; color: var(--muted); font-family: 'DM Mono', monospace; }
+  .bar-track { height: 6px; background: rgba(255,255,255,0.05); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; transition: width 1s cubic-bezier(0.4,0,0.2,1); }
+
+  /* RFM table */
+  .rfm-row {
+    display: grid;
+    grid-template-columns: 80px 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .rfm-row:last-child { border-bottom: none; }
+  .rfm-name { font-weight: 500; color: var(--text); }
+  .rfm-detail { color: var(--muted); font-size: 11px; }
+  .rfm-score {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .score-high { background: var(--teal-dim); color: var(--teal); border: 1px solid rgba(45,212,191,0.2); }
+  .score-mid  { background: var(--blue-dim); color: var(--blue); border: 1px solid rgba(79,142,247,0.2); }
+  .score-low  { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
+
+  /* Stock table */
+  .stock-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .stock-row:last-child { border-bottom: none; }
+  .stock-title { color: var(--text); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stock-num { font-family: 'DM Mono', monospace; color: var(--muted); width: 36px; text-align: right; margin-right: 12px; }
+  .badge {
+    font-size: 10px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 20px;
+    white-space: nowrap;
+  }
+  .badge-warn { background: var(--amber-dim); color: var(--amber); border: 1px solid rgba(245,158,11,0.25); }
+  .badge-ok   { background: var(--green-dim); color: var(--green); border: 1px solid rgba(74,222,128,0.2); }
+
+  /* Queries list */
+  .query-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .query-item:last-child { border-bottom: none; }
+  .query-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--blue);
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+  .query-item span { color: var(--text); }
+  .query-item em { font-style: normal; color: var(--dim); }
+
+  /* Footer */
+  .footer {
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: var(--dim);
+  }
+  .footer a { color: var(--muted); text-decoration: none; }
+
+  /* Chart canvas wrapper */
+  .chart-wrap { position: relative; width: 100%; height: 200px; }
+</style>
+</head>
+<body>
+
+<!-- Top bar -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo">📚</div>
+    <div>
+      <div class="brand">Bookstore Analytics <span>/ SQL Project</span></div>
+    </div>
+    <div class="badge-period">June 2024</div>
+  </div>
+  <div class="topbar-right">
+    <span class="tag">SQLite</span>
+    <span class="tag">4 tables</span>
+    <span class="tag">9 queries</span>
+  </div>
+</div>
+
+<!-- KPI row -->
+<div class="kpis">
+  <div class="kpi">
+    <div class="kpi-icon">💰</div>
+    <div class="kpi-label">Total Revenue</div>
+    <div class="kpi-value">$383.44</div>
+    <div class="kpi-sub">June 2024 — single month</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-icon">📦</div>
+    <div class="kpi-label">Units Sold</div>
+    <div class="kpi-value">13</div>
+    <div class="kpi-sub">Across 5 book titles</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-icon">🛒</div>
+    <div class="kpi-label">Avg Order Value</div>
+    <div class="kpi-value">$54.78</div>
+    <div class="kpi-sub">Per transaction</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-icon">🔁</div>
+    <div class="kpi-label">Returning Customers</div>
+    <div class="kpi-value">2</div>
+    <div class="kpi-sub">Alice (3×) &amp; Bob (2×)</div>
+  </div>
+</div>
+
+<!-- Main row -->
+<div class="grid-main">
+
+  <!-- Revenue by title bar chart -->
+  <div class="card">
+    <div class="card-title">Revenue by title</div>
+    <div class="bar-row">
+      <div class="bar-meta">
+        <span class="bar-name">Data Science 101</span>
+        <span class="bar-val">$179.94</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:100%; background: linear-gradient(90deg,#4f8ef7,#2dd4bf);"></div></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-meta">
+        <span class="bar-name">The Art of SQL</span>
+        <span class="bar-val">$103.50</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:57.5%; background: linear-gradient(90deg,#4f8ef7,#2dd4bf);"></div></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-meta">
+        <span class="bar-name">Fantasy World Chronicles</span>
+        <span class="bar-val">$45.00</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:25%; background: linear-gradient(90deg,#a78bfa,#4f8ef7);"></div></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-meta">
+        <span class="bar-name">Learn Python the Hard Way</span>
+        <span class="bar-val">$40.00</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:22.2%; background: linear-gradient(90deg,#a78bfa,#4f8ef7);"></div></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-meta">
+        <span class="bar-name">Mystery at the Bookstore</span>
+        <span class="bar-val">$15.00</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:8.3%; background: linear-gradient(90deg,#4a5070,#6b7290);"></div></div>
+    </div>
+  </div>
+
+  <!-- Units sold donut -->
+  <div class="card">
+    <div class="card-title">Units sold by title</div>
+    <div class="chart-wrap">
+      <canvas id="unitChart"></canvas>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
+      <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#8a90a8"><span style="width:9px;height:9px;background:#4f8ef7;border-radius:2px;display:inline-block;"></span>Data Sci 101 — 6</span>
+      <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#8a90a8"><span style="width:9px;height:9px;background:#2dd4bf;border-radius:2px;display:inline-block;"></span>Art of SQL — 3</span>
+      <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#8a90a8"><span style="width:9px;height:9px;background:#a78bfa;border-radius:2px;display:inline-block;"></span>Fantasy — 2</span>
+      <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#8a90a8"><span style="width:9px;height:9px;background:#f59e0b;border-radius:2px;display:inline-block;"></span>Python — 1</span>
+      <span style="display:flex;align-items:center;gap:5px;font-size:11px;color:#8a90a8"><span style="width:9px;height:9px;background:#4a5070;border-radius:2px;display:inline-block;"></span>Mystery — 1</span>
+    </div>
+  </div>
+</div>
+
+<!-- Bottom row -->
+<div class="grid-bottom">
+
+  <!-- RFM -->
+  <div class="card">
+    <div class="card-title">Customer RFM segmentation</div>
+    <div class="rfm-row">
+      <span class="rfm-name">Alice</span>
+      <span class="rfm-detail">3 orders · $104.97 · 25d ago</span>
+      <span class="rfm-score score-high">Champion</span>
+    </div>
+    <div class="rfm-row">
+      <span class="rfm-name">Bob</span>
+      <span class="rfm-detail">2 orders · $74.50 · 26d ago</span>
+      <span class="rfm-score score-mid">Loyal</span>
+    </div>
+    <div class="rfm-row">
+      <span class="rfm-name">Charlie</span>
+      <span class="rfm-detail">1 order · $89.97 · 27d ago</span>
+      <span class="rfm-score score-low">Potential</span>
+    </div>
+    <div class="rfm-row">
+      <span class="rfm-name">Diana</span>
+      <span class="rfm-detail">1 order · $45.00 · 27d ago</span>
+      <span class="rfm-score score-low">Potential</span>
+    </div>
+    <div class="rfm-row">
+      <span class="rfm-name">Evan</span>
+      <span class="rfm-detail">1 order · $69.00 · 26d ago</span>
+      <span class="rfm-score score-low">Potential</span>
+    </div>
+  </div>
+
+  <!-- Stock alerts -->
+  <div class="card">
+    <div class="card-title">Inventory &amp; stock alerts</div>
+    <div class="stock-row">
+      <span class="stock-title">Fantasy World Chronicles</span>
+      <span class="stock-num">10</span>
+      <span class="badge badge-warn">⚠ Low</span>
+    </div>
+    <div class="stock-row">
+      <span class="stock-title">Mystery at the Bookstore</span>
+      <span class="stock-num">5</span>
+      <span class="badge badge-warn">⚠ Low</span>
+    </div>
+    <div class="stock-row">
+      <span class="stock-title">The Art of SQL</span>
+      <span class="stock-num">18</span>
+      <span class="badge badge-ok">✓ OK</span>
+    </div>
+    <div class="stock-row">
+      <span class="stock-title">Data Science 101</span>
+      <span class="stock-num">22</span>
+      <span class="badge badge-ok">✓ OK</span>
+    </div>
+    <div class="stock-row">
+      <span class="stock-title">Learn Python the Hard Way</span>
+      <span class="stock-num">30</span>
+      <span class="badge badge-ok">✓ OK</span>
+    </div>
+  </div>
+
+  <!-- SQL queries used -->
+  <div class="card">
+    <div class="card-title">SQL techniques used</div>
+    <div class="query-item">
+      <div class="query-dot"></div>
+      <div><span>Revenue per book</span> <em>— JOIN + GROUP BY</em></div>
+    </div>
+    <div class="query-item">
+      <div class="query-dot" style="background:var(--teal)"></div>
+      <div><span>RFM segmentation</span> <em>— CTE + julianday()</em></div>
+    </div>
+    <div class="query-item">
+      <div class="query-dot" style="background:var(--purple)"></div>
+      <div><span>Monthly sales trend</span> <em>— STRFTIME()</em></div>
+    </div>
+    <div class="query-item">
+      <div class="query-dot" style="background:var(--amber)"></div>
+      <div><span>Marketing ROI</span> <em>— 3-table JOIN</em></div>
+    </div>
+    <div class="query-item">
+      <div class="query-dot"></div>
+      <div><span>Returning customers</span> <em>— HAVING clause</em></div>
+    </div>
+    <div class="query-item">
+      <div class="query-dot" style="background:var(--teal)"></div>
+      <div><span>Books bought together</span> <em>— Self-JOIN</em></div>
+    </div>
+    <div class="query-item">
+      <div class="query-dot" style="background:var(--purple)"></div>
+      <div><span>Avg order value</span> <em>— Subquery + ROUND()</em></div>
+    </div>
+    <div class="query-item">
+      <div class="query-dot" style="background:var(--amber)"></div>
+      <div><span>Churned customers</span> <em>— HAVING days &gt; 365</em></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Footer -->
+<div class="footer">
+  <span>Bookstore Analytics SQL Project &nbsp;·&nbsp; SQLite &nbsp;·&nbsp; Books · Customers · Orders · MarketingSpend</span>
+  <span>Generated by Claude · June 2024 data</span>
+</div>
+
+<script>
+  new Chart(document.getElementById('unitChart'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Data Science 101','The Art of SQL','Fantasy World','Learn Python','Mystery'],
+      datasets: [{
+        data: [6, 3, 2, 1, 1],
+        backgroundColor: ['#4f8ef7','#2dd4bf','#a78bfa','#f59e0b','#4a5070'],
+        borderWidth: 2,
+        borderColor: '#1e2235',
+        hoverBorderColor: '#1e2235'
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: '65%',
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#171b26',
+          borderColor: '#2a2f45',
+          borderWidth: 1,
+          titleColor: '#e8eaf0',
+          bodyColor: '#8a90a8',
+          callbacks: { label: ctx => `  ${ctx.label}: ${ctx.raw} units` }
+        }
+      }
+    }
+  });
+</script>
+</body>
+</html>
